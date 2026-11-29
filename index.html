@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>놀이공원 친구 찾기</title>
+<style>
+/* VOICE: 밝고 차분한 놀이공원 안내소 — 초6이 혼자 해도 헷갈리지 않게
+   IDEA: 놀이공원 미아 안내 방송 + 입장권 펀치 스탬프
+   PICTURE: 관람차·회전목마 장면 위에 안내 방송 카드, 아래에 번호 붙은 친구들
+   COLOUR and TYPE: 흰 바탕, 사람=분홍(who), 사물·동물=파랑(which), 코랄 포인트 / Pretendard
+   LAYOUT: 한 열, 장면 → 방송 → 친구 카드 그리드, 600px 아래에서 2열 */
+@font-face{font-family:Pretendard;font-weight:400;src:url(fonts/Pretendard-Regular.subset.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:600;src:url(fonts/Pretendard-SemiBold.subset.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:800;src:url(fonts/Pretendard-ExtraBold.subset.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1626);--ink:light-dark(#1d2433,#eef1f7);--soft:light-dark(#6b7280,#a5adbd);--line:light-dark(#e8ebf0,#283246);--card:light-dark(#ffffff,#161f33);--tint:light-dark(#f6f8fb,#1b2540);--who:#e0457b;--which:#2f7fd0;--coral:#ff6b5b;--ok:#18a058}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:960px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.scene{position:relative;height:clamp(150px,24vw,210px);border-radius:22px;overflow:hidden;background:linear-gradient(var(--tint),var(--bg));border:1px solid var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.wheel{transform-origin:150px 108px;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.wheel{animation:none}}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:18px 0 10px;flex-wrap:wrap}
+h1{font-size:clamp(26px,4.6vw,40px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--soft);margin:4px 0 0}
+.tickets{display:flex;gap:6px;flex-wrap:wrap}
+.tk{width:26px;height:34px;border-radius:6px;border:2px dashed var(--line);display:grid;place-items:center;font-size:12px;color:var(--soft);font-weight:600}
+.tk.done{border:2px solid var(--coral);background:var(--coral);color:#fff}
+.tk.now{border-color:var(--coral);color:var(--coral)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,26px);box-shadow:0 6px 24px rgba(20,30,60,.06)}
+.cast{display:flex;gap:14px;align-items:flex-start}
+.mic{flex:none;width:46px;height:46px;border-radius:14px;background:var(--coral);display:grid;place-items:center}
+.label{font-size:13px;color:var(--soft);font-weight:600;margin:0 0 2px}
+.say{font-size:clamp(20px,3.4vw,28px);font-weight:800;line-height:1.3;margin:0}
+.blank{display:inline-block;min-width:3.6em;border-bottom:3px dashed var(--coral);text-align:center;color:var(--coral)}
+.blank.who{color:var(--who);border-color:var(--who)}.blank.which{color:var(--which);border-color:var(--which)}
+.step{margin-top:18px}
+.q{font-weight:600;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border-radius:14px;min-height:48px;padding:10px 20px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.b-who{border-color:var(--who);color:var(--who)}.b-which{border-color:var(--which);color:var(--which)}
+.b-who:hover{background:var(--who);color:#fff}.b-which:hover{background:var(--which);color:#fff}
+.main{background:var(--coral);border-color:var(--coral);color:#fff}
+input{font:inherit;font-size:18px;min-height:48px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:11em}
+.fb{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--tint);font-weight:600}
+.fb.good{color:var(--ok)}.fb.bad{color:var(--coral)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pal{position:relative;border:2px solid var(--line);border-radius:18px;background:var(--tint);padding:8px 6px 6px;min-height:0}
+.pal svg{width:100%;height:auto;display:block}
+.pal .n{position:absolute;top:8px;left:10px;width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:14px}
+.pal:hover{border-color:var(--coral)}
+.pal.right{border-color:var(--ok);box-shadow:0 0 0 4px rgba(24,160,88,.18)}
+.pal.wrong{opacity:.45}
+.locked .pal{pointer-events:none}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.mode{text-align:left;padding:18px;border-radius:18px;min-height:0}
+.mode b{display:block;font-size:20px;margin-bottom:4px}
+.mode span{color:var(--soft);font-weight:400;font-size:15px}
+.cert{text-align:center;border:3px dashed var(--coral)}
+.code{font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:.06em;margin:10px 0}
+.small{font-size:14px;color:var(--soft)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+@media(max-width:600px){.grid,.grid.six{grid-template-columns:repeat(2,minmax(0,1fr))}.modes{grid-template-columns:1fr}.cast{gap:10px}.mic{width:38px;height:38px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 900 210" preserveAspectRatio="xMidYMax slice">
+      <defs>
+        <linearGradient id="tent" x1="0" x2="1"><stop offset="0" stop-color="#ff6b5b"/><stop offset=".5" stop-color="#ff8a7d"/><stop offset="1" stop-color="#ff6b5b"/></linearGradient>
+      </defs>
+      <path d="M0 40 Q90 70 180 40 T360 40 T540 40 T720 40 T900 40" fill="none" stroke="#c9d2de" stroke-width="2"/>
+      <g id="flags"></g>
+      <g class="wheel">
+        <circle cx="150" cy="108" r="78" fill="none" stroke="#9fb3cc" stroke-width="4"/>
+        <circle cx="150" cy="108" r="8" fill="#9fb3cc"/>
+        <g id="spokes"></g>
+      </g>
+      <path d="M118 210 L150 108 L182 210" fill="none" stroke="#7f93ad" stroke-width="6"/>
+      <g transform="translate(560 70)">
+        <path d="M0 60 L90 0 L180 60 Z" fill="url(#tent)"/>
+        <path d="M30 40 L90 0 L60 60 M150 40 L90 0 L120 60" stroke="#fff" stroke-width="5" fill="none" opacity=".8"/>
+        <rect x="10" y="60" width="160" height="10" rx="4" fill="#f4c542"/>
+        <rect x="20" y="70" width="6" height="70" fill="#c9d2de"/><rect x="87" y="70" width="6" height="70" fill="#c9d2de"/><rect x="154" y="70" width="6" height="70" fill="#c9d2de"/>
+        <ellipse cx="55" cy="112" rx="18" ry="11" fill="#7fb6ef"/><ellipse cx="125" cy="104" rx="18" ry="11" fill="#f2a2c0"/>
+      </g>
+      <g id="sky"></g>
+      <rect x="0" y="196" width="900" height="14" fill="#eef2f7"/>
+    </svg>
+  </div>
+
+  <div class="top">
+    <div>
+      <h1>놀이공원 친구 찾기</h1>
+      <p class="sub">안내 방송을 끝까지 듣고, 설명과 똑같은 친구를 찾아봅시다.</p>
+    </div>
+    <div class="tickets" id="tickets"></div>
+  </div>
+
+  <div class="panel" id="app"></div>
+
+  <div class="legend">
+    <span><i style="background:var(--who)"></i>사람 → who</span>
+    <span><i style="background:var(--which)"></i>사물·동물 → which</span>
+    <span>that은 둘 다 쓸 수 있습니다</span>
+  </div>
+</div>
+
+<script>
+{
+const COL={red:'#ef4444',blue:'#3b82f6',yellow:'#facc15',green:'#22c55e',purple:'#a855f7'};
+const PERSON={boy:1,girl:1};
+const ROUNDS=[
+ {t:['boy','balloon','red'],s:'Find the boy ___ has a red balloon.',d:[['boy','balloon','blue'],['girl','balloon','red'],['puppy','balloon','red']],x:[['boy','hat','red'],['cat','balloon','red']]},
+ {t:['puppy','ribbon','yellow'],s:'Find the puppy ___ has a yellow ribbon.',d:[['cat','ribbon','yellow'],['puppy','ribbon','red'],['girl','ribbon','yellow']],x:[['puppy','hat','yellow'],['puppy','ribbon','blue']]},
+ {t:['girl','hat','blue'],s:'Find the girl ___ is wearing a blue hat.',d:[['girl','hat','green'],['boy','hat','blue'],['cat','hat','blue']],x:[['girl','balloon','blue'],['girl','ribbon','blue']]},
+ {t:['cat','balloon','green'],s:'Find the cat ___ is holding a green balloon.',d:[['cat','balloon','red'],['puppy','balloon','green'],['boy','balloon','green']],x:[['cat','hat','green'],['girl','balloon','green']]},
+ {t:['boy','icecream',''],s:'Find the boy ___ is eating ice cream.',d:[['girl','icecream',''],['boy','balloon','red'],['puppy','icecream','']],x:[['boy','hat','yellow'],['cat','icecream','']]},
+ {t:['puppy','hat','green'],s:'Find the puppy ___ is wearing a green hat.',d:[['puppy','hat','red'],['cat','hat','green'],['boy','hat','green']],x:[['puppy','ribbon','green'],['girl','hat','green']]},
+ {t:['girl','balloon','purple'],s:'Find the girl ___ has a purple balloon.',d:[['girl','balloon','yellow'],['boy','balloon','purple'],['cat','balloon','purple']],x:[['girl','hat','purple'],['puppy','balloon','purple']]},
+ {t:['cat','ribbon','blue'],s:'Find the cat ___ has a blue ribbon.',d:[['cat','ribbon','red'],['puppy','ribbon','blue'],['girl','ribbon','blue']],x:[['cat','hat','blue'],['cat','balloon','blue']]}
+];
+const KO={boy:'남자아이',girl:'여자아이',puppy:'강아지',cat:'고양이'};
+const KEY='fun-park-who-which-v1';
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let st=load()||{mode:null,i:0,first:0,step:1,order:null,tried:false,done:false};
+
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+/* ---------- drawings ---------- */
+function acc(a,c,kind){
+  const col=COL[c]||'#999';const animal=!PERSON[kind];
+  if(a==='balloon')return `<path d="M92 92 C96 70 100 54 98 40" stroke="#8a94a3" stroke-width="2" fill="none"/><ellipse cx="98" cy="26" rx="15" ry="18" fill="${col}"/><path d="M95 43 l3 5 l3 -5z" fill="${col}"/><ellipse cx="93" cy="20" rx="4" ry="6" fill="#fff" opacity=".45"/>`;
+  if(a==='hat')return animal?`<path d="M44 34 Q60 14 76 34 Z" fill="${col}"/><rect x="38" y="32" width="44" height="7" rx="3.5" fill="${col}"/>`:`<path d="M42 40 Q60 12 78 40 Z" fill="${col}"/><rect x="36" y="37" width="48" height="8" rx="4" fill="${col}"/>`;
+  if(a==='ribbon'){const y=animal?40:30;return `<path d="M60 ${y} l-14 -8 v16z M60 ${y} l14 -8 v16z" fill="${col}"/><circle cx="60" cy="${y}" r="4.5" fill="${col}" stroke="#fff" stroke-width="1.5"/>`}
+  if(a==='icecream')return `<path d="M86 98 l8 26 l8 -26z" fill="#e2b072"/><circle cx="94" cy="92" r="10" fill="#ffd1dc"/><circle cx="90" cy="86" r="6" fill="#fff3c4"/>`;
+  return '';
+}
+function person(kind){
+  const girl=kind==='girl';
+  return `<ellipse cx="60" cy="150" rx="30" ry="5" fill="#000" opacity=".07"/>
+  <path d="M36 148 Q36 100 60 100 Q84 100 84 148Z" fill="${girl?'#f3b7c9':'#a9c4e6'}"/>
+  <path d="M84 112 L92 100" stroke="#f1c7a6" stroke-width="7" stroke-linecap="round"/>
+  ${girl?'<circle cx="38" cy="62" r="9" fill="#5b3a29"/><circle cx="82" cy="62" r="9" fill="#5b3a29"/>':''}
+  <circle cx="60" cy="68" r="27" fill="#f6d2b5"/>
+  <path d="M33 66 Q36 40 60 40 Q84 40 87 66 Q78 52 60 52 Q42 52 33 66Z" fill="#5b3a29"/>
+  <circle cx="51" cy="72" r="3" fill="#2b2b2b"/><circle cx="69" cy="72" r="3" fill="#2b2b2b"/>
+  <path d="M53 82 Q60 88 67 82" stroke="#c46a5a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="45" cy="80" r="4" fill="#ff9aa8" opacity=".5"/><circle cx="75" cy="80" r="4" fill="#ff9aa8" opacity=".5"/>`;
+}
+function animal(kind){
+  const dog=kind==='puppy';const fur=dog?'#d39a62':'#a6adb8';
+  const ears=dog?`<ellipse cx="36" cy="70" rx="10" ry="20" fill="#9c6a3c"/><ellipse cx="84" cy="70" rx="10" ry="20" fill="#9c6a3c"/>`:`<path d="M38 56 L42 28 L60 46Z M82 56 L78 28 L60 46Z" fill="${fur}"/><path d="M43 50 L45 36 L54 46Z M77 50 L75 36 L66 46Z" fill="#f3c1cc"/>`;
+  return `<ellipse cx="60" cy="150" rx="32" ry="5" fill="#000" opacity=".07"/>
+  <ellipse cx="60" cy="126" rx="28" ry="24" fill="${fur}"/>
+  ${ears}<circle cx="60" cy="72" r="26" fill="${fur}"/>
+  <circle cx="51" cy="70" r="3.2" fill="#2b2b2b"/><circle cx="69" cy="70" r="3.2" fill="#2b2b2b"/>
+  <ellipse cx="60" cy="80" rx="${dog?6:4}" ry="${dog?4.5:3}" fill="#3b2a22"/>
+  ${dog?'<path d="M56 88 Q60 95 64 88" fill="#ff8fa3"/>':'<path d="M40 80 h-14 M40 85 h-13 M80 80 h14 M80 85 h13" stroke="#6b7280" stroke-width="1.5"/>'}`;
+}
+function figure(p){
+  const [k,a,c]=p;
+  return `<svg viewBox="0 0 120 160" role="img" aria-label="${KO[k]}">${PERSON[k]?person(k):animal(k)}${acc(a,c,k)}</svg>`;
+}
+
+/* ---------- flow ---------- */
+function tickets(){
+  $('#tickets').innerHTML=ROUNDS.map((_,i)=>`<div class="tk ${i<st.i||st.done?'done':''} ${i===st.i&&!st.done&&st.mode?'now':''}">${i+1}</div>`).join('');
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pron(r){return PERSON[r.t[0]]?'who':'which'}
+
+function start(){
+  tickets();
+  if(location.hash==='#check')return check();
+  if(st.done)return cert();
+  if(!st.mode)return menu();
+  round();
+}
+function menu(){
+  app.innerHTML=`<p class="q">모드를 골라 봅시다. 끝까지 하면 완료 증서와 확인 코드가 나옵니다.</p>
+  <div class="modes">
+    <button class="mode" data-m="B"><b>기본 모드</b><span>who와 which 중에서 고르고, 4명 중에서 친구를 찾습니다.</span></button>
+    <button class="mode" data-m="C"><b>도전 모드</b><span>빈칸에 직접 써 넣고, 6명 중에서 친구를 찾습니다.</span></button>
+  </div>`;
+  app.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{st={mode:b.dataset.m,i:0,first:0,step:1,order:null,tried:false,done:false};save();round()});
+}
+function sentence(r,fill){
+  const [a,b]=r.s.split('___');
+  const cls=fill?(fill==='that'?'':fill):'';
+  return `${a}<span class="blank ${cls}">${fill||'&nbsp;'}</span>${b}`;
+}
+function round(){
+  tickets();
+  const r=ROUNDS[st.i];
+  if(!st.order){const list=[r.t,...r.d,...(st.mode==='C'?r.x:[])];st.order=shuffle(list.map((_,k)=>k));st.tried=false;save()}
+  const fill=st.step===2?(st.fill||pron(r)):null;
+  app.innerHTML=`<div class="cast">
+     <div class="mic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h4l6 5V5L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg></div>
+     <div><p class="label">안내 방송 ${st.i+1} / ${ROUNDS.length}</p><p class="say">${sentence(r,fill)}</p></div>
+   </div>
+   <div class="step" id="step"></div>`;
+  st.step===1?askPron(r):askFind(r);
+}
+function askPron(r){
+  const s=$('#step');
+  if(st.mode==='B'){
+    s.innerHTML=`<p class="q">① 빈칸에 무엇이 들어갈까요? 빈칸 앞의 말이 사람인지 먼저 봅시다.</p>
+    <div class="row"><button class="b-who" data-p="who">who</button><button class="b-which" data-p="which">which</button></div><div id="fb"></div>`;
+    s.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>checkPron(r,b.dataset.p));
+  }else{
+    s.innerHTML=`<p class="q">① 빈칸에 들어갈 말을 직접 써 봅시다.</p>
+    <form class="row" id="f"><input id="pin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="빈칸에 들어갈 말"><button class="main">확인</button></form><div id="fb"></div>`;
+    $('#f').onsubmit=e=>{e.preventDefault();checkPron(r,$('#pin').value.trim().toLowerCase())};
+    $('#pin').focus();
+  }
+}
+function checkPron(r,v){
+  const want=pron(r);const fb=$('#fb');
+  const who=KO[r.t[0]];const kind=PERSON[r.t[0]]?'사람':'동물';
+  if(v===want||v==='that'){
+    st.fill=v;
+    fb.className='fb good';
+    fb.textContent=v==='that'?`정답입니다! that도 쓸 수 있습니다. ${who}는 ${kind}이라 ${want}도 기억해 둡시다.`:`정답입니다! ${who}는 ${kind}이라 ${want}를 씁니다.`;
+    setTimeout(()=>{st.step=2;save();round()},1100);
+  }else{
+    st.tried=true;save();
+    fb.className='fb bad';
+    fb.textContent=v?`다시 생각해 봅시다. 빈칸 앞 말(${r.s.split(' ')[2]})은 사람일까요, 동물일까요?`:'빈칸에 한 단어를 써 봅시다.';
+  }
+}
+function askFind(r){
+  const all=[r.t,...r.d,...(st.mode==='C'?r.x:[])];
+  const s=$('#step');
+  s.innerHTML=`<p class="q">② 방송과 똑같은 친구는 몇 번일까요? 문장을 끝까지 확인해 봅시다.</p>
+  <div class="grid ${all.length>4?'six':''}" id="g">${st.order.map((k,n)=>`<button class="pal" data-k="${k}" aria-label="${n+1}번"><span class="n">${n+1}</span>${figure(all[k])}</button>`).join('')}</div><div id="fb"></div>`;
+  s.querySelectorAll('.pal').forEach(b=>b.onclick=()=>pick(r,b,all));
+}
+function pick(r,b,all){
+  const fb=$('#fb');const k=+b.dataset.k;
+  if(k===0){
+    b.classList.add('right');$('#g').classList.add('locked');
+    if(!st.tried)st.first++;
+    fb.className='fb good';
+    fb.innerHTML=`찾았습니다! <b>${r.s.replace('___',st.fill||pron(r))}</b>`;
+    const nb=document.createElement('div');nb.className='row';nb.style.marginTop='12px';
+    nb.innerHTML=`<button class="main">${st.i+1<ROUNDS.length?'다음 방송 듣기':'완료 증서 받기'}</button>`;
+    fb.after(nb);
+    nb.querySelector('button').onclick=()=>{st.i++;st.step=1;st.order=null;st.fill=null;if(st.i>=ROUNDS.length)st.done=true;save();st.done?(tickets(),cert()):round()};
+    nb.querySelector('button').focus();
+  }else{
+    st.tried=true;save();b.classList.add('wrong');
+    const p=all[k];const t=r.t;
+    let hint='방송을 다시 천천히 읽어 봅시다.';
+    if(p[0]!==t[0])hint=`이 친구는 ${KO[p[0]]}입니다. 방송은 ${KO[t[0]]}를 찾고 있습니다.`;
+    else if(p[1]!==t[1])hint='무엇을 들고 있는지, 무엇을 하고 있는지 다시 봅시다.';
+    else if(p[2]!==t[2])hint='색깔을 다시 확인해 봅시다.';
+    fb.className='fb bad';fb.textContent=hint;
+  }
+}
+
+/* ---------- certificate & code ---------- */
+const SALT='modu-fun-park';
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36).toUpperCase().padStart(6,'0').slice(-4)}
+function today(){const d=new Date();return String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+function makeCode(){if(!st.code){const base=`${st.mode}${today()}${st.first}`;st.code=`${base}-${hash(SALT+base)}`;save()}return st.code}
+function cert(){
+  const code=makeCode();
+  app.innerHTML=`<div class="cert panel" style="box-shadow:none">
+    <p class="label">완료 증서</p>
+    <h1 style="font-size:clamp(24px,4vw,34px)">친구 ${ROUNDS.length}명을 모두 찾았습니다!</h1>
+    <p class="sub">${st.mode==='B'?'기본 모드':'도전 모드'} · 한 번에 맞힌 방송 ${st.first} / ${ROUNDS.length}</p>
+    <div class="code" id="code">${code}</div>
+    <p class="small">이 화면을 캡처해서 선생님께 보내 주세요.</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button id="cp">코드 복사</button><button id="again">처음부터 다시</button>
+    </div><div id="fb"></div></div>`;
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(code);$('#fb').className='fb good';$('#fb').textContent='복사하였습니다.'}catch(e){$('#fb').className='fb';$('#fb').textContent='복사가 막혀 있습니다. 화면을 캡처해 주세요.'}};
+  $('#again').onclick=()=>{st={mode:null,i:0,first:0,step:1,order:null,tried:false,done:false};save();tickets();menu()};
+}
+function check(){
+  app.innerHTML=`<p class="q">선생님용 확인: 학생이 보낸 코드를 넣어 봅시다.</p>
+  <form class="row" id="cf"><input id="cin" style="width:14em" autocomplete="off" aria-label="확인 코드"><button class="main">확인</button></form><div id="fb"></div>
+  <p class="small" style="margin-top:14px">코드 모양: 모드(B 기본 / C 도전) + 날짜(월일) + 한 번에 맞힌 수 - 확인 문자 4개</p>`;
+  $('#cf').onsubmit=e=>{e.preventDefault();
+    const v=$('#cin').value.trim().toUpperCase();const m=v.match(/^([BC])(\d{4})(\d)-([0-9A-Z]{4})$/);const fb=$('#fb');
+    if(m&&hash(SALT+m[1]+m[2]+m[3])===m[4]){fb.className='fb good';fb.textContent=`진짜 코드입니다. ${m[1]==='B'?'기본':'도전'} 모드 · ${m[2].slice(0,2)}월 ${m[2].slice(2)}일 완료 · 한 번에 맞힌 방송 ${m[3]}개`}
+    else{fb.className='fb bad';fb.textContent='맞지 않는 코드입니다. 다시 확인해 주세요.'}};
+}
+
+/* scene decorations */
+$('#flags').innerHTML=Array.from({length:18},(_,i)=>{const x=i*50+12,y=40+Math.sin((x%180)/180*Math.PI)*-0+((x%180)<90?(x%180)/90*14:(180-x%180)/90*14);const c=['#ff6b5b','#f4c542','#7fb6ef','#8fd19e'][i%4];return `<path d="M${x} ${y} l12 0 l-6 14z" fill="${c}"/>`}).join('');
+$('#spokes').innerHTML=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,x=150+78*Math.cos(a),y=108+78*Math.sin(a);const c=['#ff6b5b','#f4c542','#7fb6ef','#f2a2c0'][i%4];return `<line x1="150" y1="108" x2="${x}" y2="${y}" stroke="#c9d2de" stroke-width="2"/><rect x="${x-10}" y="${y-6}" width="20" height="16" rx="5" fill="${c}"/>`}).join('');
+$('#sky').innerHTML=[[330,60,'#ff6b5b'],[370,44,'#7fb6ef'],[810,58,'#f4c542'],[850,40,'#a78bfa']].map(([x,y,c])=>`<path d="M${x} ${y+20} q4 40 -6 80" stroke="#c9d2de" fill="none"/><ellipse cx="${x}" cy="${y}" rx="14" ry="17" fill="${c}"/>`).join('');
+
+window.addEventListener('hashchange',start);
+start();
+}
+</script>
+</body>
+</html>
